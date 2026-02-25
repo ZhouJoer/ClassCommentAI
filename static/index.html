@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8" />
+    <title>学生评语生成助手</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #020617;
+            --accent: #3b82f6;
+            --accent-soft: rgba(59, 130, 246, 0.15);
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --border: rgba(148, 163, 184, 0.3);
+            --danger: #f97373;
+            --success: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top, #1d2445, #020617 55%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            padding: 24px;
+        }
+
+        .shell {
+            width: 100%;
+            max-width: 1180px;
+            background: linear-gradient(135deg, rgba(148, 163, 184, 0.2), transparent 40%),
+                radial-gradient(circle at top right, rgba(56, 189, 248, 0.2), transparent 55%);
+            border-radius: 24px;
+            padding: 1px;
+            box-shadow: 0 24px 80px rgba(15, 23, 42, 0.9);
+        }
+
+        .app {
+            border-radius: 23px;
+            background: radial-gradient(circle at top left, rgba(15, 118, 110, 0.16), transparent 55%),
+                linear-gradient(145deg, #020617, #020617 45%, #020617);
+            display: grid;
+            grid-template-columns: 320px minmax(0, 1fr);
+            gap: 0;
+            overflow: hidden;
+            min-height: 520px;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                padding: 12px;
+            }
+
+            .app {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .side {
+            padding: 24px 24px 20px 24px;
+            border-right: 1px solid var(--border);
+            backdrop-filter: blur(26px);
+            background:
+                radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 55%),
+                radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.1), transparent 55%),
+                rgba(15, 23, 42, 0.88);
+        }
+
+        .side-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 0, #7dd3fc, #0f172a);
+            box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.25), 0 12px 30px rgba(15, 23, 42, 0.85);
+            color: #e0f2fe;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .title-block h1 {
+            font-size: 20px;
+            margin: 0;
+            letter-spacing: 0.01em;
+        }
+
+        .title-block p {
+            margin: 2px 0 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .pill {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            font-size: 11px;
+            color: var(--muted);
+            background: radial-gradient(circle at top, rgba(148, 163, 184, 0.18), transparent 60%);
+            white-space: nowrap;
+        }
+
+        .side-section-title {
+            margin: 14px 0 6px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .side-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 8px;
+            display: grid;
+            gap: 6px;
+            font-size: 13px;
+            color: #d1d5db;
+        }
+
+        .side-list li::before {
+            content: "•";
+            color: var(--accent);
+            margin-right: 6px;
+        }
+
+        .hint-card {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 60%),
+                rgba(15, 23, 42, 0.95);
+            font-size: 12px;
+            color: #e5e7eb;
+        }
+
+        .hint-card strong {
+            color: #bae6fd;
+        }
+
+        .main {
+            padding: 22px 22px 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .toolbar-title {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .toolbar-subtitle {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button.primary {
+            border-radius: 999px;
+            border: none;
+            padding: 8px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            color: #0b1120;
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.5);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        }
+
+        button.primary span.icon {
+            font-size: 14px;
+        }
+
+        button.primary:disabled {
+            opacity: 0.6;
+            cursor: default;
+            box-shadow: none;
+            transform: none;
+        }
+
+        button.primary:not(:disabled):hover {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+            box-shadow: 0 16px 35px rgba(37, 99, 235, 0.75);
+        }
+
+        .tag {
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            font-size: 11px;
+            color: var(--muted);
+            background: rgba(15, 23, 42, 0.85);
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 8px 10px;
+            border-radius: 999px;
+            background: radial-gradient(circle at left, rgba(59, 130, 246, 0.16), transparent 55%),
+                rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.5);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--muted);
+        }
+
+        .status-dot.running {
+            background: var(--accent);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.35);
+        }
+
+        .status-dot.error {
+            background: var(--danger);
+            box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.35);
+        }
+
+        .status-dot.success {
+            background: var(--success);
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35);
+        }
+
+        .status-message strong {
+            color: #e5e7eb;
+            margin-right: 4px;
+        }
+
+        .status-message {
+            flex: 1;
+        }
+
+        .status-progress {
+            flex: 1;
+            max-width: 220px;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            overflow: hidden;
+        }
+
+        .status-progress-inner {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #22c55e);
+            transition: width 0.18s ease-out;
+        }
+
+        .panel {
+            flex: 1;
+            min-height: 260px;
+            border-radius: 18px;
+            background: radial-gradient(circle at top left, rgba(30, 64, 175, 0.4), transparent 55%),
+                linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+            padding: 10px 12px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 4px 2px 6px;
+        }
+
+        .panel-header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #e5e7eb;
+        }
+
+        .chip {
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.6);
+            color: var(--muted);
+        }
+
+        .panel-body {
+            position: relative;
+            flex: 1;
+            min-height: 180px;
+            border-radius: 14px;
+            background: radial-gradient(circle at top, rgba(15, 118, 110, 0.14), transparent 55%),
+                rgba(15, 23, 42, 0.98);
+            border: 1px solid rgba(30, 64, 175, 0.7);
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            padding: 0 20px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .placeholder h3 {
+            margin: 0;
+            font-size: 15px;
+            color: #e5e7eb;
+        }
+
+        .placeholder p {
+            margin: 0;
+        }
+
+        .table-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            scrollbar-width: thin;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            color: #e5e7eb;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(10px);
+            z-index: 1;
+        }
+
+        th,
+        td {
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(30, 64, 175, 0.6);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            font-weight: 500;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: rgba(30, 64, 175, 0.45);
+        }
+
+        td.name-cell {
+            font-weight: 600;
+        }
+
+        .comment-cell {
+            white-space: pre-wrap;
+            line-height: 1.48;
+        }
+
+        .summary-cell {
+            color: var(--muted);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            border: 1px solid rgba(148, 163, 184, 0.6);
+            background: rgba(15, 23, 42, 0.9);
+            color: var(--muted);
+            gap: 4px;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--accent);
+        }
+
+        .detail-row {
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .detail-cell {
+            padding-top: 4px;
+            padding-bottom: 8px;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .reason-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+            font-size: 11px;
+            color: #e5e7eb;
+        }
+
+        .reason-label {
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(37, 99, 235, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.7);
+            font-size: 10px;
+        }
+
+        .reason-section-title {
+            font-weight: 500;
+            margin-top: 4px;
+            margin-bottom: 2px;
+            color: #e5e7eb;
+        }
+
+        .reason-text {
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .reason-button {
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.7);
+            padding: 4px 10px;
+            font-size: 11px;
+            background: rgba(15, 23, 42, 0.9);
+            color: var(--muted);
+            cursor: pointer;
+            transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+
+        .reason-button:hover {
+            background: rgba(37, 99, 235, 0.2);
+            border-color: rgba(59, 130, 246, 0.9);
+            color: #e5e7eb;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="shell">
+        <div class="app">
+            <aside class="side">
+                <div class="side-header">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div class="logo">R</div>
+                        <div class="title-block">
+                            <h1>测试评语助手</h1>
+                            <p>第一版</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="side-section">
+                    <div class="side-section-title">流程 Overview</div>
+                    <ul class="side-list">
+                        <li>读取 Excel：成长银行、本期成绩、本期评价记录（可附加往期成绩）</li>
+                        <li>自动生成“学业 / 日常 / 综合 / 评语”</li>
+                        <li>结果写入 评价结果导出20260108.xlsx</li>
+                    </ul>
+                </div>
+
+                <div class="side-section">
+                    <div class="side-section-title">使用建议</div>
+                    <ul class="side-list">
+                        <li>先确认 4 个 Excel / 模板文件已放在项目根目录</li>
+                        <li>点击右侧按钮一次性生成全班评语</li>
+                        <li>下方表格可快速预览每位学生的输出</li>
+                    </ul>
+                </div>
+
+                <div class="side-section">
+                    <div class="side-section-title">数据文件</div>
+                    <ul class="side-list" style="gap:8px;font-size:12px;">
+                        <li style="display:block;margin:0;">
+                            <div>成长银行积分表</div>
+                            <select v-model="rankFile"
+                                style="margin-top:4px;width:100%;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.5);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:11px;">
+                                <option v-if="excelFiles.length === 0" disabled>未检测到 Excel 文件</option>
+                                <option v-for="f in excelFiles" :key="'rank-'+f" :value="f">{{ f }}</option>
+                            </select>
+                        </li>
+                        <li style="display:block;margin:0;">
+                            <div>本期成绩表（本次考试）</div>
+                            <select v-model="midtermFile"
+                                style="margin-top:4px;width:100%;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.5);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:11px;">
+                                <option v-if="excelFiles.length === 0" disabled>未检测到 Excel 文件</option>
+                                <option v-for="f in excelFiles" :key="'mid-'+f" :value="f">{{ f }}</option>
+                            </select>
+                        </li>
+                        <li style="display:block;margin:0;">
+                            <div>本期评价记录表</div>
+                            <select v-model="evalFile"
+                                style="margin-top:4px;width:100%;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.5);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:11px;">
+                                <option v-if="excelFiles.length === 0" disabled>未检测到 Excel 文件</option>
+                                <option v-for="f in excelFiles" :key="'eval-'+f" :value="f">{{ f }}</option>
+                            </select>
+                        </li>
+                        <li style="display:block;margin:0;">
+                            <div>评语模板（Word）</div>
+                            <select v-model="templateFile"
+                                style="margin-top:4px;width:100%;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.5);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:11px;">
+                                <option v-if="docxFiles.length === 0" disabled>未检测到 Docx 模板</option>
+                                <option v-for="f in docxFiles" :key="'tpl-'+f" :value="f">{{ f }}</option>
+                            </select>
+                        </li>
+                        <li style="display:block;margin:0;">
+                            <div>往期成绩表（可多选，用于纵向比较）</div>
+                            <select v-model="extraMidtermFiles" multiple
+                                style="margin-top:4px;width:100%;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.5);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:11px;min-height:72px;">
+                                <option v-if="excelFiles.length === 0" disabled>未检测到 Excel 文件</option>
+                                <option v-for="f in excelFiles" :key="'extra-mid-'+f" :value="f">{{ f }}</option>
+                            </select>
+                            <div style="margin-top:4px;text-align:right;font-size:10px;">
+                                <button type="button" @click="clearExtraMidterm"
+                                    style="border:none;background:none;color:#93c5fd;cursor:pointer;padding:0;">
+                                    清空选择
+                                </button>
+                            </div>
+                        </li>
+                        <li style="display:block;margin:0;">
+                            <div>往期评价记录表（可多选）</div>
+                            <select v-model="extraEvalFiles" multiple
+                                style="margin-top:4px;width:100%;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.5);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:11px;min-height:72px;">
+                                <option v-if="excelFiles.length === 0" disabled>未检测到 Excel 文件</option>
+                                <option v-for="f in excelFiles" :key="'extra-eval-'+f" :value="f">{{ f }}</option>
+                            </select>
+                            <div style="margin-top:4px;text-align:right;font-size:10px;">
+                                <button type="button" @click="clearExtraEval"
+                                    style="border:none;background:none;color:#93c5fd;cursor:pointer;padding:0;">
+                                    清空选择
+                                </button>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="hint-card">
+                    <strong>小贴士</strong><br />
+                    若你只想调试个别学生，可以在右侧输入姓名进行生成。
+                </div>
+            </aside>
+
+            <main class="main">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <div class="toolbar-title">评语生成控制台</div>
+                        <div class="toolbar-subtitle">支持批量生成、按姓名生成，以及查看历史记录。</div>
+                    </div>
+                    <div class="toolbar-actions" style="gap:6px;flex-wrap:wrap;">
+                        <button id="runButton" class="primary" @click="runGeneration">
+                            <span class="icon">▶</span>
+                            <span>批量生成全班评语</span>
+                        </button>
+                        <button id="stopButton" class="primary" @click="stopGeneration"
+                            style="background:linear-gradient(135deg,#f97373,#ef4444);box-shadow:0 10px 25px rgba(248,113,113,0.4);">
+                            <span class="icon">■</span>
+                            <span>停止批量生成</span>
+                        </button>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <input id="nameInput" type="text" placeholder="按姓名生成（必填）" v-model="nameInput"
+                                style="padding:6px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.6);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:12px;min-width:160px;" />
+                            <input id="classInput" type="text" placeholder="班级（可选，用于精确匹配）" v-model="classInput"
+                                style="padding:6px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.8);color:#e5e7eb;font-size:12px;min-width:140px;" />
+                            <button id="runOneButton" class="primary" style="padding:6px 14px;font-size:12px;"
+                                @click="runOne">
+                                <span class="icon">✨</span>
+                                <span>按姓名生成</span>
+                            </button>
+                        </div>
+                        <textarea id="teacherInput" rows="2" placeholder="教师人工评价（可选，生成时会一并参考）" v-model="teacherInput"
+                            style="margin-top:4px;width:100%;max-width:360px;padding:6px 10px;border-radius:12px;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.85);color:#e5e7eb;font-size:12px;resize:vertical;"></textarea>
+                        <button id="reloadButton" class="primary" @click="loadHistory"
+                            style="padding:6px 12px;font-size:12px;background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 10px 25px rgba(34,197,94,0.45);">
+                            <span class="icon">⟳</span>
+                            <span>刷新历史记录</span>
+                        </button>
+                        <button id="exportButton" class="primary" @click="exportData"
+                            style="padding:6px 12px;font-size:12px;background:linear-gradient(135deg,#facc15,#eab308);box-shadow:0 10px 25px rgba(250,204,21,0.45);">
+                            <span class="icon">⬇</span>
+                            <span>导出评语 CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="status" class="status-bar">
+                    <div id="statusDot"
+                        :class="['status-dot', statusMode === 'running' ? 'running' : '', statusMode === 'success' ? 'success' : '', statusMode === 'error' ? 'error' : '']">
+                    </div>
+                    <div class="status-message" id="statusText" v-html="statusHtml"></div>
+                    <div class="status-progress">
+                        <div id="statusProgressInner" class="status-progress-inner"
+                            :style="{ width: progressPercent + '%' }"></div>
+                    </div>
+                </div>
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <div class="panel-header-left">
+                            <span>生成结果预览</span>
+                            <span class="chip" id="counterChip">暂无数据</span>
+                        </div>
+                        <div class="badge">
+                            <span class="badge-dot"></span>
+                            <span>核心字段 + 可展开查看“评语理由”</span>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="placeholder" class="placeholder" v-if="!hasStudents">
+                            <h3>尚未生成评语</h3>
+                            <p>可以批量生成全班评语，或先从历史记录中加载最近的结果。</p>
+                        </div>
+                        <div class="table-wrapper" id="tableWrapper" v-else>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>姓名</th>
+                                        <th>班级</th>
+                                        <th>班级名次</th>
+                                        <th style="width:40%;">评语</th>
+                                        <th>成长银行摘要</th>
+                                        <th>理由</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template v-for="row in students"
+                                        :key="row.id || (row['姓名'] + '-' + (row['班级名称'] || ''))">
+                                        <tr>
+                                            <td class="name-cell">{{ row['姓名'] }}</td>
+                                            <td>{{ row['班级名称'] }}</td>
+                                            <td>{{ row['班级名次'] }}</td>
+                                            <td class="comment-cell">{{ row['评语'] }}</td>
+                                            <td class="summary-cell">{{ row['成长银行横向对比摘要'] }}</td>
+                                            <td>
+                                                <button class="reason-button" type="button"
+                                                    @click="toggleExpanded(row)">
+                                                    {{ isRowExpanded(row) ? '收起理由' : '展开理由' }}
+                                                </button>
+                                            </td>
+                                            <td>
+                                                <button v-if="row.id" class="reason-button regenerate-button"
+                                                    type="button" @click="handleRegenerate(row)">
+                                                    重新生成
+                                                </button>
+                                                <button v-if="row.id" class="reason-button delete-button" type="button"
+                                                    style="margin-left:4px;" @click="handleDelete(row)">
+                                                    删除
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr class="detail-row" v-show="isRowExpanded(row)">
+                                            <td class="detail-cell" colspan="7">
+                                                <div class="reason-header">
+                                                    <span class="reason-label">评语理由</span>
+                                                    <span>由 LLM 基于综合分析自动生成</span>
+                                                </div>
+                                                <div v-if="row['评语理由']">
+                                                    <div class="reason-section-title">LLM 综合分析</div>
+                                                    <div class="reason-text">{{ row['评语理由'] }}</div>
+                                                </div>
+                                                <div v-if="row['期中横向对比摘要']">
+                                                    <div class="reason-section-title">本期成绩摘要</div>
+                                                    <div class="reason-text">{{ row['期中横向对比摘要'] }}</div>
+                                                </div>
+                                                <div v-if="row['成长银行横向对比摘要']">
+                                                    <div class="reason-section-title">成长银行摘要</div>
+                                                    <div class="reason-text">{{ row['成长银行横向对比摘要'] }}</div>
+                                                </div>
+                                                <div v-if="row['教师评价']">
+                                                    <div class="reason-section-title">教师评价</div>
+                                                    <div class="reason-text">{{ row['教师评价'] }}</div>
+                                                </div>
+                                                <div
+                                                    v-if="!row['评语理由'] && !row['期中横向对比摘要'] && !row['成长银行横向对比摘要'] && !row['教师评价']">
+                                                    <div class="reason-text">暂无理由信息。</div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- 使用 Vue 3 作为前端框架，重写交互逻辑 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script>
+        const { createApp, ref, reactive, computed, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                const nameInput = ref('');
+                const classInput = ref('');
+                const teacherInput = ref('');
+
+                const rankFile = ref('班级排行榜导出20260107.xlsx');
+                const midtermFile = ref('期中成绩new.xlsx');
+                const evalFile = ref('评价记录导出20260106.xlsx');
+                const templateFile = ref('评语模板.docx');
+
+                const extraMidtermFiles = ref([]);
+                const extraEvalFiles = ref([]);
+
+                const excelFiles = ref([]);
+                const docxFiles = ref([]);
+
+                const statusMode = ref('idle'); // idle/running/success/error
+                const statusHtml = ref('<strong>就绪</strong> 确保 Excel 与模板文件已准备好，然后点击“开始生成评语”。');
+                const progressPercent = ref(0);
+
+                const students = ref([]);
+                const isStopping = ref(false);
+                const stopCompleted = ref(false);
+                const lastBatchDone = ref(0);
+                const lastBatchTotal = ref(0);
+                const taskStartTime = ref(null);
+                const progressTimer = ref(null);
+
+                const expandedIds = ref(new Set());
+
+                function setStatus(mode, html) {
+                    statusMode.value = mode;
+                    statusHtml.value = html;
+                }
+
+                function setProgress(pct) {
+                    const v = Math.max(0, Math.min(100, pct || 0));
+                    progressPercent.value = v;
+                }
+
+                function formatDuration(ms) {
+                    if (!ms || ms <= 0) return '0 秒';
+                    const sec = ms / 1000;
+                    if (sec < 60) {
+                        return sec.toFixed(1).replace(/\.0$/, '') + ' 秒';
+                    }
+                    const minutes = Math.floor(sec / 60);
+                    const remainSec = Math.round(sec % 60);
+                    return `${minutes} 分 ${remainSec} 秒`;
+                }
+
+                function toggleExpanded(row) {
+                    const key = row.id ?? `${row['姓名'] || ''}-${row['班级名称'] || ''}`;
+                    const s = new Set(expandedIds.value);
+                    if (s.has(key)) s.delete(key); else s.add(key);
+                    expandedIds.value = s;
+                }
+
+                function clearExtraMidterm() {
+                    extraMidtermFiles.value = [];
+                }
+
+                function clearExtraEval() {
+                    extraEvalFiles.value = [];
+                }
+
+                function isRowExpanded(row) {
+                    const key = row.id ?? `${row['姓名'] || ''}-${row['班级名称'] || ''}`;
+                    return expandedIds.value.has(key);
+                }
+
+                const hasStudents = computed(() => students.value && students.value.length > 0);
+                const counterText = computed(() => hasStudents.value ? `共 ${students.value.length} 位学生` : '暂无数据');
+
+                async function loadFiles() {
+                    try {
+                        const resp = await fetch('/api/files');
+                        if (!resp.ok) return;
+                        const data = await resp.json();
+                        excelFiles.value = data.excel || [];
+                        docxFiles.value = data.docx || [];
+
+                        // 根据文件名包含的关键词，自动为四个角色选中较合理的默认值
+                        if (!rankFile.value && excelFiles.value.length > 0) {
+                            rankFile.value =
+                                excelFiles.value.find(f => f.includes('排行榜')) || excelFiles.value[0];
+                        }
+                        if (!midtermFile.value && excelFiles.value.length > 0) {
+                            midtermFile.value =
+                                excelFiles.value.find(f => f.includes('期中')) || excelFiles.value[0];
+                        }
+                        if (!evalFile.value && excelFiles.value.length > 0) {
+                            evalFile.value =
+                                excelFiles.value.find(f => '评价' in f || '记录' in f) || excelFiles.value[0];
+                        }
+                        if (!templateFile.value && docxFiles.value.length > 0) {
+                            templateFile.value =
+                                docxFiles.value.find(f => '模板' in f) || docxFiles.value[0];
+                        }
+                    } catch (e) {
+                        console.error('加载文件列表失败:', e);
+                    }
+                }
+
+                async function loadHistory(showStatus = false) {
+                    try {
+                        const resp = await fetch('/api/history');
+                        if (!resp.ok) throw new Error('请求失败 ' + resp.status);
+                        const data = await resp.json();
+                        students.value = data.students || [];
+                        if (showStatus && students.value.length > 0) {
+                            setStatus('success', '<strong>已加载历史记录</strong> 下方表格展示的是数据库中最近的评语。');
+                        }
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }
+
+                function startProgressPolling() {
+                    if (progressTimer.value) clearInterval(progressTimer.value);
+                    setProgress(0);
+                    progressTimer.value = setInterval(pollProgress, 1000);
+                }
+
+                function stopProgressPolling(finalPercent) {
+                    if (progressTimer.value) {
+                        clearInterval(progressTimer.value);
+                        progressTimer.value = null;
+                    }
+                    if (typeof finalPercent === 'number') {
+                        setProgress(finalPercent);
+                    }
+                }
+
+                async function runGeneration() {
+                    const runBtn = document.getElementById('runButton');
+                    if (runBtn) {
+                        runBtn.disabled = true;
+                        runBtn.querySelector('span.icon').textContent = '⏳';
+                    }
+                    setStatus('running', '<strong>正在生成</strong> 后端正在读取，请稍候……');
+                    taskStartTime.value = Date.now();
+                    isStopping.value = false;
+                    stopCompleted.value = false;
+                    startProgressPolling();
+
+                    try {
+                        const resp = await fetch('/api/generate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                rank_file: rankFile.value || null,
+                                midterm_file: midtermFile.value || null,
+                                eval_file: evalFile.value || null,
+                                template_file: templateFile.value || null,
+                                extra_midterm_files: (extraMidtermFiles.value && extraMidtermFiles.value.length) ? extraMidtermFiles.value : null,
+                                extra_eval_files: (extraEvalFiles.value && extraEvalFiles.value.length) ? extraEvalFiles.value : null,
+                            }),
+                        });
+                        if (!resp.ok) throw new Error('请求失败 ' + resp.status);
+                        const data = await resp.json();
+                        students.value = data.students || [];
+                        if (!stopCompleted.value) {
+                            let durationText = '';
+                            if (taskStartTime.value) {
+                                const ms = Date.now() - taskStartTime.value;
+                                durationText = `（耗时 ${formatDuration(ms)}）`;
+                            }
+                            setStatus('success', `<strong>生成完成</strong> 已从后端加载最新结果，可在下方表格中预览。${durationText}`);
+                        }
+                        if (!stopCompleted.value && runBtn) {
+                            runBtn.querySelector('span.icon').textContent = '✔';
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        setStatus('error', '<strong>出错</strong> 调用 /api/generate 失败，请检查后端日志与 Excel 文件路径。');
+                        if (runBtn) runBtn.querySelector('span.icon').textContent = '⚠';
+                    } finally {
+                        setTimeout(() => {
+                            if (runBtn) {
+                                runBtn.disabled = false;
+                                if (statusMode.value === 'success' && !stopCompleted.value) {
+                                    runBtn.querySelector('span.icon').textContent = '▶';
+                                }
+                            }
+                            stopProgressPolling(!stopCompleted.value && statusMode.value === 'success' ? 100 : undefined);
+                        }, 800);
+                    }
+                }
+
+                async function runOne() {
+                    const name = nameInput.value.trim();
+                    const klass = classInput.value.trim();
+                    const teacherComment = teacherInput.value.trim();
+                    if (!name) {
+                        setStatus('error', '<strong>提示</strong> 按姓名生成时，“姓名”字段不能为空。');
+                        return;
+                    }
+
+                    const btn = document.getElementById('runOneButton');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.querySelector('span.icon').textContent = '⏳';
+                    }
+                    setStatus('running', `<strong>正在生成单个学生评语</strong> 学生：${name}${klass ? '（' + klass + '）' : ''}`);
+                    taskStartTime.value = Date.now();
+                    startProgressPolling();
+
+                    try {
+                        const resp = await fetch('/api/generate_one', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name,
+                                class_name: klass || null,
+                                teacher_comment: teacherComment || null,
+                                rank_file: rankFile.value || null,
+                                midterm_file: midtermFile.value || null,
+                                eval_file: evalFile.value || null,
+                                template_file: templateFile.value || null,
+                                extra_midterm_files: (extraMidtermFiles.value && extraMidtermFiles.value.length) ? extraMidtermFiles.value : null,
+                                extra_eval_files: (extraEvalFiles.value && extraEvalFiles.value.length) ? extraEvalFiles.value : null,
+                            }),
+                        });
+                        if (!resp.ok) throw new Error('请求失败 ' + resp.status);
+                        await resp.json();
+                        let durationText = '';
+                        if (taskStartTime.value) {
+                            const ms = Date.now() - taskStartTime.value;
+                            durationText = `（耗时 ${formatDuration(ms)}）`;
+                        }
+                        setStatus('success', `<strong>单个学生完成</strong> 已为 ${name} 生成最新评语。${durationText}`);
+                        await loadHistory();
+                        if (btn) btn.querySelector('span.icon').textContent = '✔';
+                    } catch (e) {
+                        console.error(e);
+                        setStatus('error', '<strong>出错</strong> 调用 /api/generate_one 失败，请检查后端日志与学生姓名是否存在。');
+                        if (btn) btn.querySelector('span.icon').textContent = '⚠';
+                    } finally {
+                        setTimeout(() => {
+                            if (btn) {
+                                btn.disabled = false;
+                                if (statusMode.value === 'success') {
+                                    btn.querySelector('span.icon').textContent = '✨';
+                                }
+                            }
+                            stopProgressPolling(statusMode.value === 'success' ? 100 : 0);
+                        }, 800);
+                    }
+                }
+
+                async function stopGeneration() {
+                    const btn = document.getElementById('stopButton');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.querySelector('span.icon').textContent = '…';
+                    }
+                    try {
+                        const resp = await fetch('/api/stop', { method: 'POST' });
+                        const data = await resp.json();
+                        if (data.stopped) {
+                            isStopping.value = true;
+                            stopCompleted.value = false;
+                            setStatus('running', '<strong>已发送停止信号</strong> 将在当前学生生成结束后停止后续批量任务。');
+                        } else {
+                            setStatus('success', '<strong>无任务</strong> 当前没有正在运行的批量生成任务。');
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        setStatus('error', '<strong>出错</strong> 调用 /api/stop 失败，请检查后端。');
+                    } finally {
+                        setTimeout(() => {
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.querySelector('span.icon').textContent = '■';
+                            }
+                        }, 500);
+                    }
+                }
+
+                function exportData() {
+                    window.open('/api/export', '_blank');
+                }
+
+                async function handleDelete(row) {
+                    const id = row.id;
+                    const name = row['姓名'] || '';
+                    if (!id) return;
+                    if (!confirm(`确定要删除【${name}】的这条评语记录吗？`)) return;
+                    try {
+                        const resp = await fetch(`/api/evaluations/${id}`, { method: 'DELETE' });
+                        if (!resp.ok) throw new Error('请求失败 ' + resp.status);
+                        await loadHistory();
+                        setStatus('success', `<strong>删除成功</strong> 已删除 ${name} 的一条评语记录。`);
+                    } catch (e) {
+                        console.error(e);
+                        setStatus('error', '<strong>出错</strong> 删除记录失败，请检查后端日志。');
+                    }
+                }
+
+                async function handleRegenerate(row) {
+                    const id = row.id;
+                    const name = row['姓名'] || '';
+                    const klass = row['班级名称'] || '';
+                    const teacherFromRow = row['教师评价'] || '';
+                    if (!id) return;
+                    if (!confirm(`确定要重新为【${name}】生成评语吗？这会覆盖该生最新一条记录。`)) return;
+
+                    const teacherCommentFinal = teacherFromRow || teacherInput.value.trim();
+                    setStatus('running', `<strong>正在重新生成</strong> 学生：${name}${klass ? '（' + klass + '）' : ''}`);
+                    taskStartTime.value = Date.now();
+                    startProgressPolling();
+
+                    try {
+                        const resp = await fetch('/api/generate_one', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name,
+                                class_name: klass || null,
+                                teacher_comment: teacherCommentFinal || null,
+                                rank_file: rankFile.value || null,
+                                midterm_file: midtermFile.value || null,
+                                eval_file: evalFile.value || null,
+                                template_file: templateFile.value || null,
+                                extra_midterm_files: (extraMidtermFiles.value && extraMidtermFiles.value.length) ? extraMidtermFiles.value : null,
+                                extra_eval_files: (extraEvalFiles.value && extraEvalFiles.value.length) ? extraEvalFiles.value : null,
+                            }),
+                        });
+                        if (!resp.ok) throw new Error('请求失败 ' + resp.status);
+                        await resp.json();
+                        let durationText = '';
+                        if (taskStartTime.value) {
+                            const ms = Date.now() - taskStartTime.value;
+                            durationText = `（耗时 ${formatDuration(ms)}）`;
+                        }
+                        setStatus('success', `<strong>重新生成完成</strong> 已为 ${name} 生成最新评语。${durationText}`);
+                        await loadHistory();
+                    } catch (e) {
+                        console.error(e);
+                        setStatus('error', '<strong>出错</strong> 重新生成该学生评语失败，请检查后端日志。');
+                    } finally {
+                        setTimeout(() => {
+                            stopProgressPolling(statusMode.value === 'success' ? 100 : 0);
+                        }, 800);
+                    }
+                }
+
+                async function pollProgress() {
+                    try {
+                        const resp = await fetch('/api/progress');
+                        if (!resp.ok) return;
+                        const data = await resp.json();
+
+                        if (data.total && data.done !== null && (data.mode === 'batch' || data.mode === 'single')) {
+                            const pct = data.total > 0 ? Math.round((data.done / data.total) * 100) : 0;
+                            setProgress(pct);
+                        }
+
+                        if (data.mode === 'batch' && data.total) {
+                            const currentName = data.current_name || '（获取中）';
+                            const done = data.done || 0;
+                            const total = data.total || 0;
+                            lastBatchDone.value = done;
+                            lastBatchTotal.value = total;
+                            let timeSuffix = '';
+                            if (taskStartTime.value) {
+                                const ms = Date.now() - taskStartTime.value;
+                                timeSuffix = `（已用时 ${formatDuration(ms)}）`;
+                            }
+                            if (isStopping.value) {
+                                setStatus(
+                                    'running',
+                                    `<strong>批量生成正在停止中</strong> 当前学生：${currentName}，已完成 ${done}/${total} 位学生……${timeSuffix}`
+                                );
+                            } else {
+                                setStatus(
+                                    'running',
+                                    `<strong>批量生成中</strong> 正在生成：${currentName}，已完成 ${done}/${total} 位学生……${timeSuffix}`
+                                );
+                            }
+
+                            try {
+                                const histResp = await fetch('/api/history');
+                                if (histResp.ok) {
+                                    const histData = await histResp.json();
+                                    students.value = histData.students || [];
+                                }
+                            } catch (e) {
+                                console.error('刷新历史记录失败：', e);
+                            }
+                        }
+
+                        if (data.mode === 'single' && data.total) {
+                            const name = data.current_name || '（未指定姓名）';
+                            const stage = data.stage || '';
+                            const done = data.done || 0;
+                            const total = data.total || 0;
+
+                            let stageText = '准备中';
+                            if (stage === 'score') stageText = '学业成绩分析 (Agent 1/4)';
+                            else if (stage === 'daily') stageText = '日常表现分析 (Agent 2/4)';
+                            else if (stage === 'overall') stageText = '综合表现分析 (Agent 3/4)';
+                            else if (stage === 'comment') stageText = '生成期末评语 (Agent 4/4)';
+
+                            let timeSuffix = '';
+                            if (taskStartTime.value) {
+                                const ms = Date.now() - taskStartTime.value;
+                                timeSuffix = `（已用时 ${formatDuration(ms)}）`;
+                            }
+
+                            setStatus(
+                                'running',
+                                `<strong>单人生成中</strong> 学生：${name}，当前阶段：${stageText}，进度 ${done}/${total}${timeSuffix}`
+                            );
+                        }
+
+                        if (isStopping.value && data.mode !== 'batch') {
+                            let durationText = '';
+                            if (taskStartTime.value) {
+                                const ms = Date.now() - taskStartTime.value;
+                                durationText = `（总耗时 ${formatDuration(ms)}）`;
+                            }
+                            if (lastBatchTotal.value > 0) {
+                                setStatus(
+                                    'success',
+                                    `<strong>批量任务已停止</strong> 最终共完成 ${lastBatchDone.value}/${lastBatchTotal.value} 位学生的评语生成。${durationText}`
+                                );
+                            } else {
+                                setStatus('success', `<strong>批量任务已停止</strong> 已终止当前批量生成任务。${durationText}`);
+                            }
+                            isStopping.value = false;
+                            stopCompleted.value = true;
+                            stopProgressPolling();
+                        }
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }
+
+                onMounted(() => {
+                    loadHistory(true);
+                    loadFiles();
+                });
+
+                return {
+                    nameInput,
+                    classInput,
+                    teacherInput,
+                    excelFiles,
+                    docxFiles,
+                    rankFile,
+                    midtermFile,
+                    evalFile,
+                    templateFile,
+                    extraMidtermFiles,
+                    extraEvalFiles,
+                    statusMode,
+                    statusHtml,
+                    progressPercent,
+                    students,
+                    hasStudents,
+                    counterText,
+                    toggleExpanded,
+                    isRowExpanded,
+                    runGeneration,
+                    runOne,
+                    stopGeneration,
+                    loadHistory: () => loadHistory(true),
+                    exportData,
+                    handleDelete,
+                    handleRegenerate,
+                    clearExtraMidterm,
+                    clearExtraEval,
+                };
+            },
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
